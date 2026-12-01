@@ -123,5 +123,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" release-files/*.zip \
+            --repo "${GITHUB_REPOSITORY}" \
             --title "Bloxorz PC Port ${GITHUB_REF_NAME}" \
             --generate-notes
