@@ -1025,7 +1025,7 @@ impl Renderer {
         let f = self.render_scale.factor().max(2) as f32;
         let inv_f = 1.0 / f;
 
-        let msg = "Oficina-do-Berg  ·  Bloxorz PC Port v1.1  ·  GPLv3";
+        let msg = "Oficina-do-Berg  ·  Bloxorz PC Port v1.2  ·  GPLv3";
         let size = (8.6 * f).round().clamp(14.0, 64.0) as u16;
         let tw = measure_text(msg, font, size, inv_f).width;
 

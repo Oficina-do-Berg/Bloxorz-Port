@@ -296,12 +296,20 @@ impl Default for PortSettings {
     }
 }
 
-/// Directory where `bloxorz_config.json` and `bloxorz_save.json` are stored.
+/// Directory where `bloxorz_config.json`, `bloxorz_save.json`, and `bloxorz_achievements.json` are stored.
+/// - RecompLauncher (`RECOMPLAUNCHER_DATA` env var set): always uses `{data}` so backups,
+///   cloud saves, and in-place updates keep player files safe.
 /// - Windows & Linux (and standalone binaries): right next to the executable (100% portable).
 /// - macOS `.app` bundle (`.../Bloxorz.app/Contents/MacOS/bloxorz`):
 ///   `~/Library/Application Support/Bloxorz-Oficina-do-Berg` so moving `Bloxorz.app`
 ///   into `/Applications` never hits read-only permissions.
 pub fn user_data_dir() -> Option<PathBuf> {
+    if let Ok(rl_data) = std::env::var("RECOMPLAUNCHER_DATA") {
+        let trimmed = rl_data.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?.to_path_buf();
     #[cfg(target_os = "macos")]
@@ -351,5 +359,87 @@ impl PortSettings {
                 let _ = std::fs::write(path, text);
             }
         }
+    }
+
+    /// Applies optional RecompLauncher / CLI overrides (e.g. `--lang=pt`, `--scale=4x`,
+    /// `--widescreen=on`, `--fps=unlimited`, `--fullscreen`). Returns `true` if fullscreen was requested.
+    pub fn apply_cli_overrides(&mut self, args: &[String]) -> bool {
+        let mut req_fullscreen = false;
+        for arg in args.iter().skip(1) {
+            if arg == "--fullscreen" {
+                req_fullscreen = true;
+                continue;
+            }
+            let Some((k, v)) = arg.split_once('=') else {
+                continue;
+            };
+            let v_low = v.trim().to_ascii_lowercase();
+            match k {
+                "--lang" => {
+                    self.language = match v_low.as_str() {
+                        "en" => Language::En,
+                        "es" => Language::Es,
+                        "pt" | "pt-br" => Language::Pt,
+                        "fr" => Language::Fr,
+                        "de" => Language::De,
+                        "it" => Language::It,
+                        "ru" => Language::Ru,
+                        "pl" => Language::Pl,
+                        "tr" => Language::Tr,
+                        "nl" => Language::Nl,
+                        _ => self.language,
+                    };
+                }
+                "--scale" => {
+                    self.render_scale = match v_low.as_str() {
+                        "1x" | "1" => RenderScale::X1,
+                        "2x" | "2" => RenderScale::X2,
+                        "4x" | "4" => RenderScale::X4,
+                        _ => self.render_scale,
+                    };
+                }
+                "--texture" => {
+                    self.texture_quality = match v_low.as_str() {
+                        "hd" => TextureQuality::Hd,
+                        "smooth" => TextureQuality::Smooth,
+                        "pixel" => TextureQuality::Pixel,
+                        _ => self.texture_quality,
+                    };
+                }
+                "--widescreen" => match v_low.as_str() {
+                    "on" | "true" | "1" => self.widescreen = true,
+                    "off" | "false" | "0" => self.widescreen = false,
+                    _ => {}
+                },
+                "--fps" => {
+                    self.fps_limit = match v_low.as_str() {
+                        "unlimited" | "max" | "0" => FpsLimit::Unlimited,
+                        "240" => FpsLimit::Fps240,
+                        "144" => FpsLimit::Fps144,
+                        "120" => FpsLimit::Fps120,
+                        "60" => FpsLimit::Fps60,
+                        "36" | "classic" => FpsLimit::Classic36,
+                        _ => self.fps_limit,
+                    };
+                }
+                "--block3d" => match v_low.as_str() {
+                    "on" | "true" | "1" => self.smooth_3d_block = true,
+                    "off" | "false" | "0" => self.smooth_3d_block = false,
+                    _ => {}
+                },
+                "--interpolation" => match v_low.as_str() {
+                    "on" | "true" | "1" => self.interpolation = true,
+                    "off" | "false" | "0" => self.interpolation = false,
+                    _ => {}
+                },
+                "--show-fps" => match v_low.as_str() {
+                    "on" | "true" | "1" => self.show_fps = true,
+                    "off" | "false" | "0" => self.show_fps = false,
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        req_fullscreen
     }
 }

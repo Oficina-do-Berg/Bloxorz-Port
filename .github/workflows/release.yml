@@ -27,6 +27,7 @@ jobs:
           $stage = "dist/Bloxorz-PC-Port-Windows-x64"
           New-Item -ItemType Directory -Force -Path "$stage/bloxorz-pc/target/release" | Out-Null
           Copy-Item "Gerar Port (Recomp).cmd" "$stage/"
+          Copy-Item "recomplauncher.json" "$stage/"
           Copy-Item "LICENSE" "$stage/"
           Copy-Item "LEIA-ME.txt" "$stage/"
           Copy-Item "bloxorz-pc/recomp.ps1" "$stage/bloxorz-pc/"
@@ -60,7 +61,7 @@ jobs:
           STAGE="dist/Bloxorz-PC-Port-Linux-x64"
           mkdir -p "$STAGE/bloxorz-pc/target/release"
           cp "Gerar Port (Linux).sh" "$STAGE/"
-          cp LICENSE LEIA-ME.txt "$STAGE/"
+          cp recomplauncher.json LICENSE LEIA-ME.txt "$STAGE/"
           cp bloxorz-pc/target/release/bloxorz "$STAGE/bloxorz-pc/target/release/"
           chmod +x "$STAGE/Gerar Port (Linux).sh" "$STAGE/bloxorz-pc/target/release/bloxorz"
           (cd "$STAGE" && zip -r "../Bloxorz-PC-Port-Linux-x64.zip" .)
@@ -96,7 +97,7 @@ jobs:
           STAGE="dist/Bloxorz-PC-Port-macOS-Universal"
           mkdir -p "$STAGE/bloxorz-pc/target/release" "$STAGE/bloxorz-pc/assets"
           cp "Gerar Port (macOS).command" "$STAGE/"
-          cp LICENSE LEIA-ME.txt "$STAGE/"
+          cp recomplauncher.json LICENSE LEIA-ME.txt "$STAGE/"
           cp bloxorz-pc/assets/icon.png "$STAGE/bloxorz-pc/assets/"
           cp bloxorz-pc/target/release/bloxorz "$STAGE/bloxorz-pc/target/release/"
           chmod +x "$STAGE/Gerar Port (macOS).command" "$STAGE/bloxorz-pc/target/release/bloxorz"

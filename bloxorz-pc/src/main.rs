@@ -87,12 +87,17 @@ fn load_game_bundle() -> Result<AssetBundle, String> {
         }
     }
 
-    // 2. Pacote externo bloxorz.obrg (usado no macOS Bloxorz.app/Contents/Resources/ ou sidecar)
-    let pack_candidates = [
-        exe_dir.join("bloxorz.obrg"),
-        exe_dir.join("..").join("Resources").join("bloxorz.obrg"),
-        PathBuf::from("bloxorz.obrg"),
-    ];
+    // 2. Pacote externo bloxorz.obrg (RecompLauncher {data}/bloxorz.obrg, macOS .app Resources ou sidecar)
+    let mut pack_candidates = Vec::new();
+    if let Ok(rl_data) = std::env::var("RECOMPLAUNCHER_DATA") {
+        let trimmed = rl_data.trim();
+        if !trimmed.is_empty() {
+            pack_candidates.push(PathBuf::from(trimmed).join("bloxorz.obrg"));
+        }
+    }
+    pack_candidates.push(exe_dir.join("bloxorz.obrg"));
+    pack_candidates.push(exe_dir.join("..").join("Resources").join("bloxorz.obrg"));
+    pack_candidates.push(PathBuf::from("bloxorz.obrg"));
     for pack_path in pack_candidates {
         if pack_path.exists() {
             if let Some(bundle) = AssetBundle::try_load_from_exe(&pack_path) {
@@ -156,7 +161,7 @@ fn run_recomp_pack_cli(swf_path: &Path, out_pack_path: &Path) -> anyhow::Result<
 /// Permanent provenance signature preserved in the release binary even with `strip = true`.
 #[used]
 pub static PORT_SIGNATURE: &[u8] =
-    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.1.0::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
+    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.2.0::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -165,7 +170,7 @@ fn main() {
         Some("--about") | Some("--version") | Some("-V")
     ) {
         let sig = std::str::from_utf8(&PORT_SIGNATURE[..PORT_SIGNATURE.len() - 1]).unwrap_or("");
-        println!("Bloxorz Native PC Port v1.1.0");
+        println!("Bloxorz Native PC Port v1.2.0");
         println!("Author : Oficina-do-Berg (https://github.com/Oficina-do-Berg)");
         println!("Repo   : https://github.com/Oficina-do-Berg/Bloxorz-Port");
         println!("License: GNU GPL v3.0 (GPL-3.0-or-later)");
@@ -239,7 +244,12 @@ async fn run_game() {
     };
     let step_dt = 1.0 / fps;
 
+    let cli_args: Vec<String> = std::env::args().collect();
     let mut settings = PortSettings::load();
+    let mut is_fullscreen = settings.apply_cli_overrides(&cli_args);
+    if is_fullscreen {
+        set_fullscreen(true);
+    }
     let mut audio = AudioEngine::new(&bundle);
     let mut renderer = Renderer::new(
         &bundle,
@@ -271,7 +281,6 @@ async fn run_game() {
             _ => (v.clone(), 10.0),
         }
     });
-    let mut is_fullscreen = false;
     let mut pending_click = false;
     let mut settings_ui = SettingsOverlayState::new();
     if std::env::var("BLOXORZ_OPEN_F2").is_ok() {

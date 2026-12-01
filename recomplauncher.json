@@ -1,0 +1,215 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Bloxorz — Native PC Port",
+  "repo": "Oficina-do-Berg/Bloxorz-Port",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your original Bloxorz Flash file (.swf, 2007)",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "swf"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Bloxorz (2007 Flash SWF)",
+          "size": 2250714,
+          "crc32": "31a02257"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "bloxorz-pc/target/release/bloxorz.exe",
+      "bloxorz-pc/target/release/bloxorz"
+    ],
+    "args": [
+      "--recomp-pack",
+      "{input:game}",
+      "{data}/bloxorz.obrg"
+    ],
+    "label": "Extracting Bloxorz graphics, audio and 33 stages",
+    "done": [
+      "{data}/bloxorz.obrg"
+    ]
+  },
+  "start": {
+    "program": [
+      "bloxorz-pc/target/release/bloxorz.exe",
+      "bloxorz-pc/target/release/bloxorz"
+    ]
+  },
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ]
+  },
+  "saves": [
+    "{data}/bloxorz_save.json",
+    "{data}/bloxorz_config.json",
+    "{data}/bloxorz_achievements.json"
+  ],
+  "settings": [
+    {
+      "id": "language",
+      "label": "Language",
+      "group": "General",
+      "in": "args",
+      "help": "In-game HUD and menu language (can also be changed live with F2).",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "English (Original)", "args": ["--lang=en"] },
+        { "label": "Português (BR)", "args": ["--lang=pt"] },
+        { "label": "Español", "args": ["--lang=es"] },
+        { "label": "Français", "args": ["--lang=fr"] },
+        { "label": "Deutsch", "args": ["--lang=de"] },
+        { "label": "Italiano", "args": ["--lang=it"] },
+        { "label": "Русский", "args": ["--lang=ru"] },
+        { "label": "Polski", "args": ["--lang=pl"] },
+        { "label": "Türkçe", "args": ["--lang=tr"] },
+        { "label": "Nederlands", "args": ["--lang=nl"] }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Display Mode",
+      "group": "General",
+      "in": "args",
+      "help": "Start in windowed mode or fullscreen (toggle anytime with F11).",
+      "choices": [
+        { "label": "Windowed", "args": [] },
+        { "label": "Fullscreen", "args": ["--fullscreen"] }
+      ]
+    },
+    {
+      "id": "render_scale",
+      "label": "Internal Resolution",
+      "group": "Display & Graphics",
+      "in": "args",
+      "help": "Internal rendering scale up to 4x Ultra HD (2200x1200).",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "4x Ultra HD (2200x1200)", "args": ["--scale=4x"] },
+        { "label": "2x HD (1100x600)", "args": ["--scale=2x"] },
+        { "label": "1x Original (550x300)", "args": ["--scale=1x"] }
+      ]
+    },
+    {
+      "id": "texture_quality",
+      "label": "Texture Quality",
+      "group": "Display & Graphics",
+      "in": "args",
+      "help": "Real-time GPU Hermite + CAS sharpening or classic original filtering.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "HD Upscale (Sharp)", "args": ["--texture=hd"] },
+        { "label": "Original (Smooth)", "args": ["--texture=smooth"] },
+        { "label": "Pixel Crisp (Nearest)", "args": ["--texture=pixel"] }
+      ]
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen Mode",
+      "group": "Display & Graphics",
+      "in": "args",
+      "help": "Natural 16:9 / 21:9 widescreen without stretching or classic aspect ratio.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "Natural (No Stretch)", "args": ["--widescreen=on"] },
+        { "label": "Classic (Letterboxed)", "args": ["--widescreen=off"] }
+      ]
+    },
+    {
+      "id": "fps_limit",
+      "label": "FPS Limit",
+      "group": "Performance & Motion",
+      "in": "args",
+      "help": "Game physics always stays at exact 36 Hz; display rate can run unlocked.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "Unlimited (Max)", "args": ["--fps=unlimited"] },
+        { "label": "240 FPS", "args": ["--fps=240"] },
+        { "label": "144 FPS", "args": ["--fps=144"] },
+        { "label": "120 FPS", "args": ["--fps=120"] },
+        { "label": "60 FPS", "args": ["--fps=60"] },
+        { "label": "36 FPS (Original)", "args": ["--fps=36"] }
+      ]
+    },
+    {
+      "id": "smooth_3d_block",
+      "label": "Smooth 3D Block",
+      "group": "Performance & Motion",
+      "in": "args",
+      "help": "Procedural 3D metallic rolling block or classic 2D SWF sprites.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "On (3D Smooth)", "args": ["--block3d=on"] },
+        { "label": "Off (Classic 2D)", "args": ["--block3d=off"] }
+      ]
+    },
+    {
+      "id": "interpolation",
+      "label": "Animation Interpolation",
+      "group": "Performance & Motion",
+      "in": "args",
+      "help": "Smooth sub-frame interpolation for high-refresh monitors.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "On", "args": ["--interpolation=on"] },
+        { "label": "Off", "args": ["--interpolation=off"] }
+      ]
+    },
+    {
+      "id": "show_fps",
+      "label": "FPS Counter",
+      "group": "Performance & Motion",
+      "in": "args",
+      "advanced": true,
+      "help": "Display the live FPS readout in the bottom-right corner.",
+      "choices": [
+        { "label": "Game's option", "args": [] },
+        { "label": "Off", "args": ["--show-fps=off"] },
+        { "label": "On", "args": ["--show-fps=on"] }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves & Config",
+      "help": "Open your Bloxorz save, settings and achievements folder.",
+      "open": "saves"
+    }
+  ],
+  "looks": {
+    "graphics": "opengl"
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "opengl": "3.0"
+      }
+    },
+    "linux": {
+      "graphics": {
+        "opengl": "3.0"
+      }
+    },
+    "macos": {
+      "version": "11",
+      "graphics": {
+        "opengl": "3.0"
+      }
+    }
+  }
+}
