@@ -72,7 +72,7 @@ jobs:
 
   build-macos:
     name: macOS (Universal — Apple Silicon + Intel)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
