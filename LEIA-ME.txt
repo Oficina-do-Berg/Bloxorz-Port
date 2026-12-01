@@ -1,0 +1,45 @@
+============================================================
+                BLOXORZ - PORT NATIVO PARA PC
+============================================================
+
+COMO GERAR E JOGAR (3 PASSOS SIMPLES):
+
+- Windows: de dois cliques em  Gerar Port (Recomp).cmd
+- Linux  : execute             ./Gerar\ Port\ \(Linux\).sh
+- macOS  : de dois cliques em  Gerar Port (macOS).command
+
+1. Abra o assistente do seu sistema acima.
+2. Na janela que abrir, escolha onde esta o seu arquivo
+   original do Bloxorz (.swf) no computador.
+3. Pronto! O jogo nativo (Bloxorz.exe / Bloxorz / Bloxorz.app)
+   sera criado aqui mesmo nesta pasta principal. Basta abrir
+   para jogar!
+
+   * Dica: Voce tambem pode arrastar o arquivo .swf direto
+     para cima do 'Gerar Port (Recomp).cmd'.
+   * Depois de criado, o 'Bloxorz.exe' funciona sozinho
+     (ja contem todos os graficos, musicas e as 33 fases),
+     entao voce pode copia-lo ou criar atalho onde quiser!
+
+------------------------------------------------------------
+CONTROLES DO JOGO:
+- Setas ou W/A/S/D : Mover o bloco
+- Barra de Espaco  : Trocar entre os 2 blocos menores
+- Mouse            : Clicar nos menus e opcoes
+- ESC              : Pausar o jogo
+- F2               : Configuracoes (10 Idiomas, Resolucao Interna ate
+                     4x Ultra HD, Qualidade das Texturas HD, Widescreen
+                     Natural sem esticar, FPS ilimitado, Bloco 3D)
+- F11 ou Alt+Enter : Tela cheia
+
+------------------------------------------------------------
+SAVE AUTOMATICO:
+O jogo salva sozinho a fase em que voce esta, no arquivo
+"bloxorz_save.json" (fica na mesma pasta do Bloxorz.exe).
+Ao abrir o jogo, aparece o botao "Continuar - Fase N" no menu
+principal (ou aperte ENTER) para voltar de onde parou, com o
+tempo, movimentos e quedas da sua partida.
+- Para fazer backup: copie o bloxorz_save.json.
+- Para zerar o progresso: apague o bloxorz_save.json.
+- Comecar um Novo Jogo NAO apaga o save ate voce passar da fase 1.
+============================================================

@@ -1,0 +1,20 @@
+# Original copyrighted SWF assets (NEVER commit!)
+flash_bloxorz/
+*.swf
+
+# Generated self-contained game builds & packs (contain extracted SWF assets)
+/Bloxorz.exe
+/Bloxorz
+/Bloxorz.app/
+*.obrg
+
+# User runtime saves & settings
+bloxorz_save.json
+bloxorz_save.json.tmp
+bloxorz_config.json
+
+# Rust build artifacts & OS junk
+bloxorz-pc/target/
+dist/
+.DS_Store
+Thumbs.db

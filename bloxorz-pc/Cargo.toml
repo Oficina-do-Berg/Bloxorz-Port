@@ -1,0 +1,34 @@
+[package]
+name = "bloxorz-pc"
+version = "1.0.0"
+edition = "2021"
+authors = ["Oficina-do-Berg <https://github.com/Oficina-do-Berg>"]
+description = "Native PC Port (Recomp) of Bloxorz — by Oficina-do-Berg"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Oficina-do-Berg/Bloxorz-Port"
+homepage = "https://github.com/Oficina-do-Berg/Bloxorz-Port"
+
+[[bin]]
+name = "bloxorz"
+path = "src/main.rs"
+
+[dependencies]
+swf = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+flate2 = "1.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+macroquad = "0.4"
+rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3", "wav"] }
+anyhow = "1.0"
+rand = "0.8"
+fontdue = "0.9"
+gilrs = "0.11"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
