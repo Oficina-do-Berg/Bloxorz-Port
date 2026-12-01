@@ -70,11 +70,13 @@ if (-not $CargoCmd -and (Test-Path "$env:USERPROFILE\.cargo\bin\cargo.exe")) {
     $CargoCmd = "$env:USERPROFILE\.cargo\bin\cargo.exe"
 }
 
+$SrcDir    = Join-Path $ProjectDir "src"
+$CargoToml = Join-Path $ProjectDir "Cargo.toml"
 $NeedsBuild = -not (Test-Path -LiteralPath $EngineExe)
-if (-not $NeedsBuild -and $CargoCmd) {
-    # Se o codigo-fonte foi alterado depois do ultimo build, recompila automaticamente
+if (-not $NeedsBuild -and $CargoCmd -and (Test-Path -LiteralPath $SrcDir) -and (Test-Path -LiteralPath $CargoToml)) {
+    # Se o codigo-fonte local existir e foi alterado depois do ultimo build, recompila automaticamente
     $ExeTime = (Get-Item -LiteralPath $EngineExe).LastWriteTimeUtc
-    $NewerSrc = Get-ChildItem -Path (Join-Path $ProjectDir "src") -Filter "*.rs" |
+    $NewerSrc = Get-ChildItem -Path $SrcDir -Filter "*.rs" -Recurse -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTimeUtc -gt $ExeTime }
     if ($NewerSrc) {
         $NeedsBuild = $true
