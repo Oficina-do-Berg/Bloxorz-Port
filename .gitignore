@@ -12,6 +12,7 @@ flash_bloxorz/
 bloxorz_save.json
 bloxorz_save.json.tmp
 bloxorz_config.json
+bloxorz_achievements.json
 
 # Rust build artifacts & OS junk
 bloxorz-pc/target/

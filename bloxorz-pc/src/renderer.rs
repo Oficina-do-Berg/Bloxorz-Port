@@ -1025,7 +1025,7 @@ impl Renderer {
         let f = self.render_scale.factor().max(2) as f32;
         let inv_f = 1.0 / f;
 
-        let msg = "Oficina-do-Berg  ·  Bloxorz PC Port v1.0  ·  GPLv3";
+        let msg = "Oficina-do-Berg  ·  Bloxorz PC Port v1.1  ·  GPLv3";
         let size = (8.6 * f).round().clamp(14.0, 64.0) as u16;
         let tw = measure_text(msg, font, size, inv_f).width;
 
@@ -1092,6 +1092,148 @@ impl Renderer {
                 font_size: size,
                 font_scale: inv_f,
                 color: Color::new(1.0, 0.96, 0.92, alpha),
+                ..Default::default()
+            },
+        );
+    }
+
+    /// Draws a sleek 4x HD slide-down achievement toast at top-center (auto-suppressed when
+    /// RecompLauncher sends `{"t":"quiet"}` so the launcher's own toast is never duplicated).
+    pub fn draw_achievement_toast(
+        &self,
+        toast: &crate::achievements::ActiveToast,
+        lang: Language,
+        interp: f32,
+    ) {
+        let smoothstep = |x: f32| -> f32 {
+            let t = x.clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let elapsed = (toast.total_ticks.saturating_sub(toast.ticks_left)) as f32 + interp;
+        let rem = (toast.ticks_left as f32 - interp).max(0.0);
+        let fade_in = smoothstep(elapsed / 12.0);
+        let fade_out = smoothstep(rem / 20.0);
+        let alpha = fade_in * fade_out;
+        if alpha <= 0.005 {
+            return;
+        }
+
+        let font = self.ui_font.as_ref();
+        let f = self.render_scale.factor().max(2) as f32;
+        let inv_f = 1.0 / f;
+
+        let eyebrow_lbl = match lang {
+            Language::Pt => "CONQUISTA DESBLOQUEADA",
+            Language::Es => "LOGRO DESBLOQUEADO",
+            _ => "ACHIEVEMENT UNLOCKED",
+        };
+        let eyebrow = format!("{}  ·  +{} PTS", eyebrow_lbl, toast.def.points);
+        let title = toast.def.localized_title(lang);
+        let desc = toast.def.localized_desc(lang);
+
+        let sz_eye = (6.2 * f).round().clamp(12.0, 48.0) as u16;
+        let sz_title = (9.4 * f).round().clamp(16.0, 64.0) as u16;
+        let sz_desc = (6.8 * f).round().clamp(12.0, 48.0) as u16;
+
+        let w_eye = measure_text(&eyebrow, font, sz_eye, inv_f).width;
+        let w_title = measure_text(title, font, sz_title, inv_f).width;
+        let w_desc = measure_text(desc, font, sz_desc, inv_f).width;
+        let text_w = w_eye.max(w_title).max(w_desc);
+
+        let icon_area = 28.0;
+        let pad_r = 12.0;
+        let card_w = (icon_area + text_w + pad_r).clamp(160.0, 320.0);
+        let card_h = 34.0;
+        let x = self.stage_width * 0.5 - card_w * 0.5;
+        let y = 7.0 - (1.0 - fade_in) * 14.0;
+
+        // Soft warm elevation glow + obsidian body + golden-amber rim
+        draw_rectangle(
+            x - 2.0,
+            y - 2.0,
+            card_w + 4.0,
+            card_h + 4.0,
+            Color::new(1.0, 0.56, 0.14, 0.16 * alpha),
+        );
+        draw_rectangle(
+            x,
+            y,
+            card_w,
+            card_h,
+            Color::new(0.06, 0.048, 0.04, 0.95 * alpha),
+        );
+        draw_rectangle_lines(
+            x,
+            y,
+            card_w,
+            card_h,
+            1.1,
+            Color::new(1.0, 0.68, 0.24, 0.84 * alpha),
+        );
+        // Left golden accent stripe
+        draw_rectangle(
+            x,
+            y,
+            2.6,
+            card_h,
+            Color::new(1.0, 0.72, 0.22, alpha),
+        );
+
+        // Golden star medal emblem
+        let icx = x + 15.0;
+        let icy = y + card_h * 0.5;
+        draw_circle(icx, icy, 8.2, Color::new(1.0, 0.62, 0.16, 0.22 * alpha));
+        draw_circle(icx, icy, 6.2, Color::new(1.0, 0.72, 0.22, 0.95 * alpha));
+        draw_circle(icx, icy, 4.4, Color::new(0.08, 0.055, 0.04, alpha));
+        // Inner 4-point diamond star
+        let sr = 3.2;
+        draw_triangle(
+            vec2(icx, icy - sr),
+            vec2(icx - sr * 0.65, icy),
+            vec2(icx + sr * 0.65, icy),
+            Color::new(1.0, 0.84, 0.36, alpha),
+        );
+        draw_triangle(
+            vec2(icx, icy + sr),
+            vec2(icx - sr * 0.65, icy),
+            vec2(icx + sr * 0.65, icy),
+            Color::new(1.0, 0.84, 0.36, alpha),
+        );
+
+        let tx = x + icon_area;
+        draw_text_ex(
+            &eyebrow,
+            tx,
+            y + 9.5,
+            TextParams {
+                font,
+                font_size: sz_eye,
+                font_scale: inv_f,
+                color: Color::new(1.0, 0.74, 0.32, 0.95 * alpha),
+                ..Default::default()
+            },
+        );
+        draw_text_ex(
+            title,
+            tx,
+            y + 20.5,
+            TextParams {
+                font,
+                font_size: sz_title,
+                font_scale: inv_f,
+                color: Color::new(1.0, 0.98, 0.95, alpha),
+                ..Default::default()
+            },
+        );
+        draw_text_ex(
+            desc,
+            tx,
+            y + 29.5,
+            TextParams {
+                font,
+                font_size: sz_desc,
+                font_scale: inv_f,
+                color: Color::new(0.76, 0.72, 0.68, 0.92 * alpha),
                 ..Default::default()
             },
         );

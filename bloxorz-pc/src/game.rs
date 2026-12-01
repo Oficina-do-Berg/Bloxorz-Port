@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Bloxorz PC Port — Copyright (C) 2026 Oficina-do-Berg (https://github.com/Oficina-do-Berg)
 
+use crate::achievements::AchievementManager;
 use crate::assets::{ColorXform, GameManifest, LevelData, Matrix2D, Rect as SwfRect, SwitchAction};
 use crate::audio::{AudioEngine, MusicTrack};
 use crate::block3d::{Box3D, RollAxis};
@@ -322,6 +323,13 @@ pub struct Game {
     last_mouse_stage: (f32, f32),
     passcode_cursor: usize,
     easter_egg_ticks: u32,
+
+    // RecompAchievements v1 + local tracker & run challenge state
+    pub achievements: AchievementManager,
+    stage_falls: u32,
+    streak_no_fall: u32,
+    started_from_stage_1: bool,
+    passcode_used: bool,
 }
 
 /// Secret 6-digit author passcode ("BERG" = 2-3-7-4 on a T9 phone keypad, padded to 6 digits).
@@ -351,6 +359,11 @@ impl Game {
             last_mouse_stage: (-9999.0, -9999.0),
             passcode_cursor: 0,
             easter_egg_ticks: 0,
+            achievements: AchievementManager::init(),
+            stage_falls: 0,
+            streak_no_fall: 0,
+            started_from_stage_1: true,
+            passcode_used: false,
             manifest,
             scene: Scene::Intro,
             anim_tick: 0,
@@ -448,6 +461,7 @@ impl Game {
         self.scene = Scene::Menu;
         self.level = 1;
         audio.play_music(MusicTrack::Menu);
+        self.achievements.set_presence("Main Menu");
         if self.skiptoend {
             self.menu_frame = 320;
             self.menu_block_ticks = 50;
@@ -474,6 +488,9 @@ impl Game {
         self.timer = 0;
         self.moves = 0;
         self.falls = 0;
+        self.stage_falls = 0;
+        self.streak_no_fall = 0;
+        self.started_from_stage_1 = self.level == 1 && !self.passcode_used;
         self.enter_stage_card(audio);
     }
 
@@ -484,8 +501,13 @@ impl Game {
         self.timer = s.timer;
         self.moves = s.moves;
         self.falls = s.falls;
+        self.stage_falls = 0;
+        self.streak_no_fall = 0;
+        self.started_from_stage_1 = self.level == 1;
+        self.passcode_used = false;
         self.skiptomenu = false;
         self.skiptoend = false;
+        self.achievements.notify_save_loaded();
         self.enter_stage_card(audio);
     }
 
@@ -572,9 +594,12 @@ impl Game {
         audio.play_music(MusicTrack::Game);
         audio.play_sfx(318, 1.0); // Stage transition whoosh (Main Frame 46 StartSound 318)
         self.movesrem = self.moves;
+        self.stage_falls = 0;
         self.pauseness = false;
         self.stage_card_tick = 1;
         self.autosave();
+        self.achievements
+            .set_presence(&format!("Stage {}/33 · {} moves", self.level, self.moves));
     }
 
     fn enter_build_world(&mut self) {
@@ -703,6 +728,9 @@ impl Game {
             self.enter_menu(audio);
         } else {
             self.falls += 1;
+            self.stage_falls += 1;
+            self.streak_no_fall = 0;
+            self.achievements.fire_event("first_fall");
             self.moves = self.movesrem;
             self.autosave();
             self.enter_build_world();
@@ -784,6 +812,7 @@ impl Game {
         gp: GamepadTickInput,
     ) {
         self.anim_tick = self.anim_tick.wrapping_add(1);
+        self.achievements.tick();
         if self.easter_egg_ticks > 0 {
             self.easter_egg_ticks -= 1;
         }
@@ -1082,6 +1111,8 @@ impl Game {
             // Main Menu (Sprite 182 Frame 134)
             137 => {
                 // Start New Game -> plays 135..165 -> Instructions
+                self.level = 1;
+                self.passcode_used = false;
                 self.menu_playing = true;
             }
             136 => {
@@ -1109,14 +1140,24 @@ impl Game {
                     self.passcode_digits = [' '; 6];
                     self.passcode_cursor = 0;
                     audio.play_sfx(126, 1.0);
+                    self.achievements.fire_event("secret_berg");
                 } else if let Some(lvl) = self.manifest.levels.iter().find(|l| l.passcode == entered) {
                     self.level = lvl.number;
+                    if lvl.number > 1 {
+                        self.passcode_used = true;
+                        self.started_from_stage_1 = false;
+                        self.achievements.notify_casual("passcode");
+                    } else {
+                        self.passcode_used = false;
+                    }
                     self.menu_frame = 187;
                     self.menu_playing = true;
                 }
             }
             158 => {
                 // Start New Game from passcode drawer -> 219..249 -> Instructions
+                self.level = 1;
+                self.passcode_used = false;
                 self.menu_frame = 219;
                 self.menu_playing = true;
             }
@@ -1814,6 +1855,7 @@ impl Game {
                 self.block.visible = false;
                 self.block.shadow_visible = false;
                 self.selected = SelectedBlock::Mini2;
+                self.achievements.fire_event("split_personality");
 
                 let key = format!("swatch{}{}", self.block.xp, self.block.yp);
                 if let Some(sp) = self.current_level().splits.get(&key).copied() {
@@ -2064,6 +2106,47 @@ impl Game {
                     SaveData::delete();
                     self.save = None;
                 }
+                // Fire RecompAchievements events & leaderboards
+                let stage_moves = self.moves.saturating_sub(self.movesrem);
+                match self.level {
+                    1 => {
+                        self.achievements.fire_event("first_drop");
+                        if stage_moves == 7 {
+                            self.achievements.fire_event("minimalist");
+                        }
+                    }
+                    4 => self.achievements.fire_event("bridge_builder"),
+                    6 => self.achievements.fire_event("orange_caution"),
+                    10 => self.achievements.fire_event("stage_10"),
+                    20 => self.achievements.fire_event("stage_20"),
+                    30 => self.achievements.fire_event("stage_30"),
+                    33 => {
+                        self.achievements.fire_event("beat_game");
+                        let elapsed_secs = (self.timer / 18) as i32;
+                        if self.started_from_stage_1 && !self.passcode_used {
+                            if self.falls == 0 {
+                                self.achievements.fire_event("iron_will");
+                            }
+                            if elapsed_secs < 900 {
+                                self.achievements.fire_event("speed_roller");
+                            }
+                            self.achievements.submit_leaderboard(1, self.moves as i32);
+                            self.achievements.submit_leaderboard(2, elapsed_secs);
+                        }
+                    }
+                    _ => {}
+                }
+                if self.stage_falls == 0 {
+                    self.streak_no_fall += 1;
+                    if self.level >= 5 {
+                        self.achievements.fire_event("flawless_stage");
+                    }
+                    if self.streak_no_fall >= 5 {
+                        self.achievements.fire_event("no_falls_5");
+                    }
+                }
+                self.achievements
+                    .set_presence(&format!("Cleared Stage {}/33!", self.level));
             } else if cur_ch == 'v' {
                 self.block.frame = 270; // split
                 self.block.playing = true;
@@ -2421,6 +2504,7 @@ impl Game {
 
     fn rejoin_blocks(&mut self, bx: i32, by: i32, pose: BlockPose, audio: &AudioEngine) {
         self.selected = SelectedBlock::Main;
+        self.achievements.fire_event("reunited");
         self.block2.visible = false;
         self.block2.shadow_visible = false;
         self.block2.playing = false;
@@ -2950,6 +3034,10 @@ impl Game {
             Scene::BuildWorld | Scene::Gameplay | Scene::ScatterWorld => {
                 self.render_world(renderer, settings, interp, mouse_stage, mouse_down, &mut hit_buttons);
             }
+        }
+
+        if let Some(toast) = &self.achievements.active_toast {
+            renderer.draw_achievement_toast(toast, settings.language, interp);
         }
 
         self.last_buttons = hit_buttons;

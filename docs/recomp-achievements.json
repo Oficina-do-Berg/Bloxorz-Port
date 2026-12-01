@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "game": "bloxorz-port",
+  "source": "events",
+  "console": "pc",
+  "versions": ">=1.1.0",
+  "achievements": [
+    {
+      "id": 1,
+      "title": "First Drop",
+      "description": "Clear Stage 1.",
+      "points": 5,
+      "type": "progression",
+      "event": "first_drop"
+    },
+    {
+      "id": 2,
+      "title": "Bridge Builder",
+      "description": "Clear Stage 4.",
+      "points": 5,
+      "type": "progression",
+      "event": "bridge_builder"
+    },
+    {
+      "id": 3,
+      "title": "Fragile Ground",
+      "description": "Clear Stage 6 with fragile orange tiles.",
+      "points": 10,
+      "type": "progression",
+      "event": "orange_caution"
+    },
+    {
+      "id": 4,
+      "title": "Split Personality",
+      "description": "Split the block into two mini-blocks via a teleporter.",
+      "points": 10,
+      "type": "progression",
+      "event": "split_personality"
+    },
+    {
+      "id": 5,
+      "title": "Back Together",
+      "description": "Rejoin two split mini-blocks back into one.",
+      "points": 10,
+      "event": "reunited"
+    },
+    {
+      "id": 6,
+      "title": "Into the Depths",
+      "description": "Clear Stage 10.",
+      "points": 10,
+      "type": "progression",
+      "event": "stage_10"
+    },
+    {
+      "id": 7,
+      "title": "Steel Resolve",
+      "description": "Clear Stage 20.",
+      "points": 25,
+      "type": "progression",
+      "event": "stage_20"
+    },
+    {
+      "id": 8,
+      "title": "Final Stretch",
+      "description": "Clear Stage 30.",
+      "points": 25,
+      "type": "progression",
+      "event": "stage_30"
+    },
+    {
+      "id": 9,
+      "title": "Bloxorz Master",
+      "description": "Complete all 33 stages.",
+      "points": 50,
+      "type": "win",
+      "event": "beat_game"
+    },
+    {
+      "id": 10,
+      "title": "Gravity Wins",
+      "description": "Tumble off the board for the first time.",
+      "points": 5,
+      "event": "first_fall"
+    },
+    {
+      "id": 11,
+      "title": "Clean Run",
+      "description": "Clear Stage 5 or later with zero falls on that stage.",
+      "points": 10,
+      "event": "flawless_stage"
+    },
+    {
+      "id": 12,
+      "title": "Steady Hands",
+      "description": "Clear 5 stages in a row without falling.",
+      "points": 25,
+      "event": "no_falls_5"
+    },
+    {
+      "id": 13,
+      "title": "Precision Roll",
+      "description": "Clear Stage 1 in the minimum 7 moves.",
+      "points": 10,
+      "event": "minimalist"
+    },
+    {
+      "id": 14,
+      "title": "Unbreakable",
+      "description": "Beat all 33 stages from Stage 1 with zero total falls.",
+      "points": 50,
+      "bonus": true,
+      "event": "iron_will"
+    },
+    {
+      "id": 15,
+      "title": "Speed Roller",
+      "description": "Beat all 33 stages from Stage 1 in under 15 minutes.",
+      "points": 25,
+      "bonus": true,
+      "event": "speed_roller"
+    },
+    {
+      "id": 16,
+      "title": "Oficina-do-Berg",
+      "description": "Discover the secret author passcode (002374).",
+      "points": 5,
+      "bonus": true,
+      "event": "secret_berg"
+    }
+  ],
+  "leaderboards": [
+    {
+      "id": 1,
+      "title": "Fewest Moves (Full 33-Stage Run)",
+      "description": "Complete all 33 stages from Stage 1 in the fewest total moves.",
+      "format": "value",
+      "lower_is_better": true
+    },
+    {
+      "id": 2,
+      "title": "Fastest Run (Full 33-Stage Run)",
+      "description": "Complete all 33 stages from Stage 1 in the shortest time.",
+      "format": "seconds",
+      "lower_is_better": true
+    }
+  ]
+}

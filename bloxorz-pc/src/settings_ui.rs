@@ -268,7 +268,7 @@ impl SettingsOverlayState {
         }
 
         // Subtle author & version watermark in header (drawn only when space is clear)
-        let sig_txt = "v1.0 · Oficina-do-Berg";
+        let sig_txt = "v1.1 · Oficina-do-Berg";
         let sig_x = px + 22.0 + title_w + 10.0 + f2_w + 12.0;
         let sig_w = measure_text(sig_txt, font, 11, 1.0).width;
         if sig_x + sig_w <= right_limit {

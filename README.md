@@ -76,6 +76,8 @@ Instead of running inside a discontinued Flash plugin or browser emulator, this 
   * Plug-and-play **PlayStation, Xbox, and generic controllers** (`gilrs`) with full menu navigation, passcode digit picker, live controller status pill in `F2`, and smart auto-hiding mouse cursor.
 * **Smart Auto-Save & Portable Single-Binary Build:**
   * Automatically saves your progress (`bloxorz_save.json`) the moment you clear a stage and adds a **`Continue - Stage N`** button directly to the Main Menu.
+* **16 Achievements, Leaderboards & Rich Presence (`RecompAchievements v1`):**
+  * Built-in support for the official **RecompAchievements (`RL_SESSION`)** protocol (`docs/recomp-achievements.json`) with **16 unlockable achievements**, **2 full-run leaderboards** (Fewest Moves & Fastest Run), live Rich Presence, plus sleek native 4× HD in-game achievement toasts when playing standalone.
 
 ---
 
@@ -149,6 +151,8 @@ Em vez de depender de um Flash Player descontinuado ou emulador de navegador, o 
   * Suporte nativo a controles **PlayStation, Xbox e genéricos** com navegação nos menus, seletor de senhas, indicador de controle no menu `F2` e ocultação inteligente do cursor.
 * **Auto-Save Inteligente & Executável Portátil:**
   * Salva automaticamente o progresso (`bloxorz_save.json`) assim que você passa de fase, liberando o botão **`Continuar - Fase N`** direto no menu principal.
+* **16 Conquistas, Leaderboards & Rich Presence (`RecompAchievements v1`):**
+  * Suporte nativo ao protocolo oficial **RecompAchievements (`RL_SESSION`)** ([`docs/recomp-achievements.json`](docs/recomp-achievements.json)) com **16 conquistas**, **2 rankings** (Menor nº de movimentos e Menor tempo), Rich Presence ao vivo e banner nativo em 4× HD quando jogado fora do launcher.
 
 ---
 
@@ -197,6 +201,7 @@ En lugar de depender del desaparecido Flash Player o un emulador web, este port 
 * **FPS Desbloqueado y Bloque 3D Suave:** lógica fiel a **36 Hz** con interpolación fluida (**60 / 120 / 144 / 240+ FPS**) y bloque 3D metálico procedural.
 * **10 Idiomas en Vivo (`F2`):** cambia al instante sin reiniciar entre **Español**, **English**, **Português (BR)**, **Français**, **Deutsch**, **Italiano**, **Русский**, **Polski**, **Türkçe** y **Nederlands**.
 * **Mando Plug-and-Play y Auto-Guardado Inteligente:** compatibilidad nativa con mandos **PlayStation / Xbox / genéricos** y guardado automático inmediato al superar cada fase (`bloxorz_save.json`).
+* **16 Logros, Clasificaciones y Rich Presence (`RecompAchievements v1`):** soporte nativo del protocolo **RecompAchievements (`RL_SESSION`)** con 16 logros desbloqueables, 2 tablas de clasificación y notificaciones 4× HD dentro del juego.
 
 ---
 

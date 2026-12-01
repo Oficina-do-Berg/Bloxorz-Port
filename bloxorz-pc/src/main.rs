@@ -3,6 +3,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod achievements;
 mod assets;
 mod audio;
 mod block3d;
@@ -155,7 +156,7 @@ fn run_recomp_pack_cli(swf_path: &Path, out_pack_path: &Path) -> anyhow::Result<
 /// Permanent provenance signature preserved in the release binary even with `strip = true`.
 #[used]
 pub static PORT_SIGNATURE: &[u8] =
-    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.0.0::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
+    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.1.0::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -164,7 +165,7 @@ fn main() {
         Some("--about") | Some("--version") | Some("-V")
     ) {
         let sig = std::str::from_utf8(&PORT_SIGNATURE[..PORT_SIGNATURE.len() - 1]).unwrap_or("");
-        println!("Bloxorz Native PC Port v1.0.0");
+        println!("Bloxorz Native PC Port v1.1.0");
         println!("Author : Oficina-do-Berg (https://github.com/Oficina-do-Berg)");
         println!("Repo   : https://github.com/Oficina-do-Berg/Bloxorz-Port");
         println!("License: GNU GPL v3.0 (GPL-3.0-or-later)");
@@ -252,6 +253,12 @@ async fn run_game() {
     if let Ok(st) = std::env::var("BLOXORZ_AUTO_STAGE") {
         if let Ok(lvl) = st.trim().parse::<usize>() {
             game.jump_to_stage_for_preview(lvl, &mut audio);
+        }
+    }
+    if let Ok(ev) = std::env::var("BLOXORZ_TEST_ACHIEVEMENT") {
+        let name = ev.trim();
+        if !name.is_empty() {
+            game.achievements.fire_event(name);
         }
     }
     drop(bundle.files);
