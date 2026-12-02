@@ -14,6 +14,10 @@
 [![License](https://img.shields.io/badge/License-GPLv3-2563EB?style=for-the-badge)](LICENSE)
 [![By](https://img.shields.io/badge/GitHub-Oficina--do--Berg-181717?style=for-the-badge&logo=github)](https://github.com/Oficina-do-Berg)
 
+<p>
+  <a href="https://recomplauncher.com/game/bloxorz-port"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
 ### Select Your Language / Escolha seu Idioma / Elige tu Idioma
 
 [**English**](#english) &nbsp;•&nbsp; [**Português (Brasil)**](#português-brasil) &nbsp;•&nbsp; [**Español**](#español)
