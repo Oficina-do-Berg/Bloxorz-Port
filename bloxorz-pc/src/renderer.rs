@@ -16,8 +16,8 @@ const MASK_VERTEX_SHADER: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;
 attribute vec4 color0;
-varying lowp vec2 uv;
-varying lowp vec4 color;
+varying vec2 uv;
+varying vec4 color;
 uniform mat4 Model;
 uniform mat4 Projection;
 void main() {
@@ -28,9 +28,11 @@ void main() {
 "#;
 
 const MASK_FRAGMENT_SHADER: &str = r#"#version 100
-precision lowp float;
-varying lowp vec2 uv;
-varying lowp vec4 color;
+#ifdef GL_ES
+precision mediump float;
+#endif
+varying vec2 uv;
+varying vec4 color;
 uniform sampler2D Texture;
 uniform sampler2D MaskTex;
 void main() {
@@ -41,9 +43,11 @@ void main() {
 "#;
 
 const ADDITIVE_FRAGMENT_SHADER: &str = r#"#version 100
-precision lowp float;
-varying lowp vec2 uv;
-varying lowp vec4 color;
+#ifdef GL_ES
+precision mediump float;
+#endif
+varying vec2 uv;
+varying vec4 color;
 void main() {
     gl_FragColor = color;
 }
@@ -54,9 +58,11 @@ void main() {
 /// Uses a smooth 13-tap 1D Gaussian when blurring along a single axis (zero banding/echo)
 /// and a 7x7 Gaussian when both X and Y blur are active simultaneously.
 const BLUR_TEX_FRAGMENT_SHADER: &str = r#"#version 100
+#ifdef GL_ES
 precision highp float;
-varying highp vec2 uv;
-varying lowp vec4 color;
+#endif
+varying vec2 uv;
+varying vec4 color;
 uniform sampler2D Texture;
 uniform vec2 TexSize;
 uniform vec2 BlurRadius;
@@ -135,8 +141,8 @@ const HD_TEX_VERTEX_SHADER: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;
 attribute vec4 color0;
-varying highp vec2 uv;
-varying lowp vec4 color;
+varying vec2 uv;
+varying vec4 color;
 uniform mat4 Model;
 uniform mat4 Projection;
 void main() {
@@ -149,9 +155,11 @@ void main() {
 /// GPU Hermite-refined + alpha-safe Contrast-Adaptive Sharpening (CAS) upscale shader.
 /// Brings out crisp detail in 2007 Flash stone/metal/UI bitmaps at 2x/4x HD without ringing or halos.
 const HD_TEX_FRAGMENT_SHADER: &str = r#"#version 100
+#ifdef GL_ES
 precision highp float;
-varying highp vec2 uv;
-varying lowp vec4 color;
+#endif
+varying vec2 uv;
+varying vec4 color;
 uniform sampler2D Texture;
 uniform vec2 TexSize;
 uniform float Sharpness;
@@ -188,9 +196,11 @@ void main() {
 /// Seamless mirrored atmospheric extension shader for 16:9 / 16:10 / 21:9 widescreen monitors.
 /// Extends Bloxorz's sunset sky & menu glow naturally beyond the 550x300 stage with zero stretching.
 const WIDESCREEN_BG_FRAGMENT_SHADER: &str = r#"#version 100
+#ifdef GL_ES
 precision highp float;
-varying highp vec2 uv;
-varying lowp vec4 color;
+#endif
+varying vec2 uv;
+varying vec4 color;
 uniform sampler2D Texture;
 uniform vec4 StageRect;
 uniform vec4 Tint;
@@ -312,11 +322,11 @@ pub struct Renderer {
     pub mask_rt: RenderTarget,
     pub clip_src_rt: RenderTarget,
     pub clip_mask_rt: RenderTarget,
-    pub mask_material: Material,
-    pub additive_material: Material,
-    pub blur_tex_material: Material,
-    pub hd_tex_material: Material,
-    pub widescreen_bg_material: Material,
+    pub mask_material: Option<Material>,
+    pub additive_material: Option<Material>,
+    pub blur_tex_material: Option<Material>,
+    pub hd_tex_material: Option<Material>,
+    pub widescreen_bg_material: Option<Material>,
     pub stage_width: f32,
     pub stage_height: f32,
 }
@@ -412,7 +422,8 @@ impl Renderer {
                 ..Default::default()
             },
         )
-        .expect("Failed to compile mask shader");
+        .map_err(|e| eprintln!("Warning: mask shader unavailable ({e}); using fallback."))
+        .ok();
 
         let additive_blend = Some(miniquad::BlendState::new(
             miniquad::Equation::Add,
@@ -432,7 +443,8 @@ impl Renderer {
                 ..Default::default()
             },
         )
-        .expect("Failed to compile additive shader");
+        .map_err(|e| eprintln!("Warning: additive shader unavailable ({e}); using fallback."))
+        .ok();
 
         let blur_tex_material = load_material(
             ShaderSource::Glsl {
@@ -452,7 +464,8 @@ impl Renderer {
                 ..Default::default()
             },
         )
-        .expect("Failed to compile blur texture shader");
+        .map_err(|e| eprintln!("Warning: blur shader unavailable ({e}); using fallback."))
+        .ok();
 
         let hd_tex_material = load_material(
             ShaderSource::Glsl {
@@ -471,7 +484,8 @@ impl Renderer {
                 ..Default::default()
             },
         )
-        .expect("Failed to compile HD texture shader");
+        .map_err(|e| eprintln!("Warning: HD shader unavailable ({e}); using fallback."))
+        .ok();
 
         let widescreen_bg_material = load_material(
             ShaderSource::Glsl {
@@ -491,7 +505,8 @@ impl Renderer {
                 ..Default::default()
             },
         )
-        .expect("Failed to compile widescreen backdrop shader");
+        .map_err(|e| eprintln!("Warning: widescreen shader unavailable ({e}); using fallback."))
+        .ok();
 
         let block3d = Block3DRenderer::from_bundle(bundle);
 
@@ -586,7 +601,9 @@ impl Renderer {
         } else {
             (85.0 + pulse * 45.0).round() as u8
         };
-        gl_use_material(&self.additive_material);
+        if let Some(mat) = &self.additive_material {
+            gl_use_material(mat);
+        }
         draw_rectangle(left, top, w, h, Color::from_rgba(255, 102, 18, fill_a));
         draw_rectangle_lines(
             left - 1.0,
@@ -1282,9 +1299,10 @@ impl Renderer {
     }
 
     pub fn composite_masked_shadows(&self) {
-        self.mask_material
-            .set_texture("MaskTex", self.mask_rt.texture.clone());
-        gl_use_material(&self.mask_material);
+        if let Some(mat) = &self.mask_material {
+            mat.set_texture("MaskTex", self.mask_rt.texture.clone());
+            gl_use_material(mat);
+        }
         draw_texture_ex(
             &self.shadow_rt.texture,
             0.0,
@@ -1314,26 +1332,38 @@ impl Renderer {
             if let Some((bid, cx, flip_x)) = self.backdrop.get() {
                 if let Some(bg_tex) = self.textures.get(&bid) {
                     let tint = cx.apply_rgba([255, 255, 255, 255]);
-                    self.widescreen_bg_material.set_uniform(
-                        "StageRect",
-                        (ox / win_w, oy / win_h, draw_w / win_w, draw_h / win_h),
-                    );
-                    self.widescreen_bg_material
-                        .set_uniform("Tint", (tint[0], tint[1], tint[2], tint[3]));
-                    self.widescreen_bg_material
-                        .set_uniform("FlipX", if flip_x { 1.0f32 } else { 0.0f32 });
-                    gl_use_material(&self.widescreen_bg_material);
-                    draw_texture_ex(
-                        bg_tex,
-                        0.0,
-                        0.0,
-                        WHITE,
-                        DrawTextureParams {
-                            dest_size: Some(vec2(win_w, win_h)),
-                            ..Default::default()
-                        },
-                    );
-                    gl_use_default_material();
+                    if let Some(mat) = &self.widescreen_bg_material {
+                        mat.set_uniform(
+                            "StageRect",
+                            (ox / win_w, oy / win_h, draw_w / win_w, draw_h / win_h),
+                        );
+                        mat.set_uniform("Tint", (tint[0], tint[1], tint[2], tint[3]));
+                        mat.set_uniform("FlipX", if flip_x { 1.0f32 } else { 0.0f32 });
+                        gl_use_material(mat);
+                        draw_texture_ex(
+                            bg_tex,
+                            0.0,
+                            0.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(win_w, win_h)),
+                                ..Default::default()
+                            },
+                        );
+                        gl_use_default_material();
+                    } else {
+                        draw_texture_ex(
+                            bg_tex,
+                            0.0,
+                            0.0,
+                            Color::new(tint[0], tint[1], tint[2], tint[3]),
+                            DrawTextureParams {
+                                dest_size: Some(vec2(win_w, win_h)),
+                                flip_x,
+                                ..Default::default()
+                            },
+                        );
+                    }
                 }
             }
         }
@@ -1476,21 +1506,28 @@ impl Renderer {
                         && self.texture_quality == TextureQuality::Hd
                         && !is_gradient_bg(*bitmap_id)
                         && !is_localized;
+                    let mut used_custom_mat = false;
                     if use_blur_shader {
-                        self.blur_tex_material.set_uniform("TexSize", (tw, th));
-                        self.blur_tex_material.set_uniform(
-                            "BlurRadius",
-                            (blur.0.clamp(0.0, 28.0), blur.1.clamp(0.0, 28.0)),
-                        );
-                        self.blur_tex_material.set_uniform(
-                            "LumaAlpha",
-                            if is_black_backed_glow { 1.0f32 } else { 0.0f32 },
-                        );
-                        gl_use_material(&self.blur_tex_material);
+                        if let Some(mat) = &self.blur_tex_material {
+                            mat.set_uniform("TexSize", (tw, th));
+                            mat.set_uniform(
+                                "BlurRadius",
+                                (blur.0.clamp(0.0, 28.0), blur.1.clamp(0.0, 28.0)),
+                            );
+                            mat.set_uniform(
+                                "LumaAlpha",
+                                if is_black_backed_glow { 1.0f32 } else { 0.0f32 },
+                            );
+                            gl_use_material(mat);
+                            used_custom_mat = true;
+                        }
                     } else if use_hd_shader {
-                        self.hd_tex_material.set_uniform("TexSize", (tw, th));
-                        self.hd_tex_material.set_uniform("Sharpness", 1.0f32);
-                        gl_use_material(&self.hd_tex_material);
+                        if let Some(mat) = &self.hd_tex_material {
+                            mat.set_uniform("TexSize", (tw, th));
+                            mat.set_uniform("Sharpness", 1.0f32);
+                            gl_use_material(mat);
+                            used_custom_mat = true;
+                        }
                     }
                     let mesh = Mesh {
                         vertices,
@@ -1498,7 +1535,7 @@ impl Renderer {
                         texture: Some(tex.clone()),
                     };
                     draw_mesh(&mesh);
-                    if use_blur_shader || use_hd_shader {
+                    if used_custom_mat {
                         gl_use_default_material();
                     }
                 }
@@ -1813,9 +1850,10 @@ impl Renderer {
                             }
 
                             self.resume_stage();
-                            self.mask_material
-                                .set_texture("MaskTex", self.clip_mask_rt.texture.clone());
-                            gl_use_material(&self.mask_material);
+                            if let Some(mat) = &self.mask_material {
+                                mat.set_texture("MaskTex", self.clip_mask_rt.texture.clone());
+                                gl_use_material(mat);
+                            }
                             draw_texture_ex(
                                 &self.clip_src_rt.texture,
                                 0.0,

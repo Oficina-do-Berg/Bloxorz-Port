@@ -3,6 +3,13 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::OnceLock;
+
+static CLI_DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn set_cli_data_dir(path: PathBuf) {
+    let _ = CLI_DATA_DIR.set(path);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Language {
@@ -304,6 +311,9 @@ impl Default for PortSettings {
 ///   `~/Library/Application Support/Bloxorz-Oficina-do-Berg` so moving `Bloxorz.app`
 ///   into `/Applications` never hits read-only permissions.
 pub fn user_data_dir() -> Option<PathBuf> {
+    if let Some(cli) = CLI_DATA_DIR.get() {
+        return Some(cli.clone());
+    }
     if let Ok(rl_data) = std::env::var("RECOMPLAUNCHER_DATA") {
         let trimmed = rl_data.trim();
         if !trimmed.is_empty() {

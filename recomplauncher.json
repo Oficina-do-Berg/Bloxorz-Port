@@ -25,25 +25,13 @@
       ]
     }
   ],
-  "prepare": {
+  "start": {
     "program": [
       "bloxorz-pc/target/release/bloxorz.exe",
       "bloxorz-pc/target/release/bloxorz"
     ],
     "args": [
-      "--recomp-pack",
-      "{input:game}",
-      "{data}/bloxorz.obrg"
-    ],
-    "label": "Extracting Bloxorz graphics, audio and 33 stages",
-    "done": [
-      "{data}/bloxorz.obrg"
-    ]
-  },
-  "start": {
-    "program": [
-      "bloxorz-pc/target/release/bloxorz.exe",
-      "bloxorz-pc/target/release/bloxorz"
+      "--game={input:game}"
     ]
   },
   "folders": {

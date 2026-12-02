@@ -1,6 +1,6 @@
 [package]
 name = "bloxorz-pc"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 authors = ["Oficina-do-Berg <https://github.com/Oficina-do-Berg>"]
 description = "Native PC Port (Recomp) of Bloxorz — by Oficina-do-Berg"

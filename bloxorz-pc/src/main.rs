@@ -73,30 +73,90 @@ fn find_swf(exe_dir: &Path) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.exists())
 }
 
-fn load_game_bundle() -> Result<AssetBundle, String> {
+fn parse_cli_paths(args: &[String]) -> (Option<PathBuf>, Option<PathBuf>) {
+    let mut swf_path: Option<PathBuf> = None;
+    let mut data_dir: Option<PathBuf> = None;
+    let mut i = 1;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if let Some(v) = a.strip_prefix("--game=").or_else(|| a.strip_prefix("--swf=")) {
+            let trimmed = v.trim().trim_matches('"');
+            if !trimmed.is_empty() && !trimmed.contains("{input:") && !trimmed.contains("{game}") {
+                swf_path = Some(PathBuf::from(trimmed));
+            }
+        } else if matches!(a, "--game" | "--swf") {
+            if let Some(next) = args.get(i + 1) {
+                let trimmed = next.trim().trim_matches('"');
+                if !trimmed.is_empty() && !trimmed.contains("{input:") && !trimmed.contains("{game}") {
+                    swf_path = Some(PathBuf::from(trimmed));
+                }
+                i += 1;
+            }
+        } else if let Some(v) = a.strip_prefix("--data=") {
+            let trimmed = v.trim().trim_matches('"');
+            if !trimmed.is_empty() && !trimmed.contains("{data}") {
+                data_dir = Some(PathBuf::from(trimmed));
+            }
+        } else if a == "--data" {
+            if let Some(next) = args.get(i + 1) {
+                let trimmed = next.trim().trim_matches('"');
+                if !trimmed.is_empty() && !trimmed.contains("{data}") {
+                    data_dir = Some(PathBuf::from(trimmed));
+                }
+                i += 1;
+            }
+        } else if !a.starts_with('-') && a.to_ascii_lowercase().ends_with(".swf") && swf_path.is_none() {
+            swf_path = Some(PathBuf::from(a));
+        }
+        i += 1;
+    }
+    (swf_path, data_dir)
+}
+
+fn load_game_bundle(cli_swf: Option<&Path>) -> Result<AssetBundle, String> {
     let exe_path = std::env::current_exe().ok();
     let exe_dir = exe_path
         .as_ref()
         .and_then(|p| p.parent().map(|d| d.to_path_buf()))
         .unwrap_or_else(|| PathBuf::from("."));
 
-    // 1. Pacote embutido diretamente dentro do proprio executavel (Windows / Linux)
+    // 1. Pacote embutido diretamente dentro do proprio executavel (Windows / Linux standalone)
     if let Some(ep) = &exe_path {
         if let Some(bundle) = AssetBundle::try_load_from_exe(ep) {
             return Ok(bundle);
         }
     }
 
-    // 2. Pacote externo bloxorz.obrg (RecompLauncher {data}/bloxorz.obrg, macOS .app Resources ou sidecar)
-    let mut pack_candidates = Vec::new();
-    if let Ok(rl_data) = std::env::var("RECOMPLAUNCHER_DATA") {
-        let trimmed = rl_data.trim();
-        if !trimmed.is_empty() {
-            pack_candidates.push(PathBuf::from(trimmed).join("bloxorz.obrg"));
+    // 2. SWF passado diretamente via --game=<path> / --swf=<path> (RecompLauncher Easy Setup em TODAS as versoes!)
+    if let Some(swf_path) = cli_swf {
+        let cache_path = settings::user_data_dir().map(|d| d.join("bloxorz.obrg"));
+        if let (Some(cp), Ok(meta)) = (&cache_path, std::fs::metadata(swf_path)) {
+            if cp.exists() {
+                if let Some(cached) = AssetBundle::try_load_from_exe(cp) {
+                    if cached.manifest.swf_size == meta.len() {
+                        return Ok(cached);
+                    }
+                }
+            }
         }
+        let bundle = extractor::extract_swf_to_bundle(swf_path)
+            .map_err(|e| format!("Erro ao ler o arquivo SWF ({}): {:#}", swf_path.display(), e))?;
+        if let Some(cp) = &cache_path {
+            let _ = bundle.write_pack_file(cp);
+        }
+        return Ok(bundle);
+    }
+
+    // 3. Pacote externo bloxorz.obrg (RecompLauncher {data}, macOS .app Resources, fallback recompdata ou sidecar)
+    let mut pack_candidates = Vec::new();
+    if let Some(ud) = settings::user_data_dir() {
+        pack_candidates.push(ud.join("bloxorz.obrg"));
     }
     pack_candidates.push(exe_dir.join("bloxorz.obrg"));
     pack_candidates.push(exe_dir.join("..").join("Resources").join("bloxorz.obrg"));
+    pack_candidates.push(exe_dir.join("..").join("..").join("..").join("recompdata").join("bloxorz.obrg"));
+    pack_candidates.push(exe_dir.join("{data}").join("bloxorz.obrg"));
+    pack_candidates.push(PathBuf::from("recompdata").join("bloxorz.obrg"));
     pack_candidates.push(PathBuf::from("bloxorz.obrg"));
     for pack_path in pack_candidates {
         if pack_path.exists() {
@@ -106,7 +166,7 @@ fn load_game_bundle() -> Result<AssetBundle, String> {
         }
     }
 
-    // 3. Pasta assets/ local (caso exista)
+    // 4. Pasta assets/ local (caso exista)
     for dir in [exe_dir.join("assets"), PathBuf::from("assets")] {
         if dir.join("manifest.json").exists() {
             if let Ok(bundle) = AssetBundle::load_from_dir(&dir) {
@@ -115,14 +175,14 @@ fn load_game_bundle() -> Result<AssetBundle, String> {
         }
     }
 
-    // 4. Arquivo .swf por perto (auto-extracao)
+    // 5. Arquivo .swf por perto (auto-extracao)
     if let Some(swf_path) = find_swf(&exe_dir) {
         return extractor::extract_swf_to_bundle(&swf_path)
             .map_err(|e| format!("Erro ao ler o arquivo SWF: {:#}", e));
     }
 
     Err(
-        "Jogo ainda nao montado! Execute o assistente Gerar Port da sua plataforma (Windows/Linux/macOS) e selecione o seu arquivo .swf do Bloxorz."
+        "Jogo ainda nao montado! Execute o assistente Gerar Port da sua plataforma (Windows/Linux/macOS) ou passe --game=caminho/para/bloxorz.swf."
             .to_string(),
     )
 }
@@ -161,7 +221,7 @@ fn run_recomp_pack_cli(swf_path: &Path, out_pack_path: &Path) -> anyhow::Result<
 /// Permanent provenance signature preserved in the release binary even with `strip = true`.
 #[used]
 pub static PORT_SIGNATURE: &[u8] =
-    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.2.0::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
+    b"OFICINA-DO-BERG::BLOXORZ-PC-PORT::v1.2.1::GPL-3.0-or-later::https://github.com/Oficina-do-Berg/Bloxorz-Port\0";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -170,7 +230,7 @@ fn main() {
         Some("--about") | Some("--version") | Some("-V")
     ) {
         let sig = std::str::from_utf8(&PORT_SIGNATURE[..PORT_SIGNATURE.len() - 1]).unwrap_or("");
-        println!("Bloxorz Native PC Port v1.2.0");
+        println!("Bloxorz Native PC Port v1.2.1");
         println!("Author : Oficina-do-Berg (https://github.com/Oficina-do-Berg)");
         println!("Repo   : https://github.com/Oficina-do-Berg/Bloxorz-Port");
         println!("License: GNU GPL v3.0 (GPL-3.0-or-later)");
@@ -216,13 +276,31 @@ fn main() {
         }
     }
 
+    let (_cli_swf, cli_data) = parse_cli_paths(&args);
+    if let Some(d) = cli_data {
+        settings::set_cli_data_dir(d);
+    }
+
+    // Install diagnostic panic hook so RecompLauncher crash reports & local logs show exact errors
+    std::panic::set_hook(Box::new(|info| {
+        let msg = format!("Bloxorz PC Port panic: {}\n", info);
+        eprintln!("{}", msg);
+        if let Some(dir) = settings::user_data_dir() {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::fs::write(dir.join("bloxorz_crash.log"), &msg);
+        }
+    }));
+
     macroquad::Window::from_config(window_conf(), run_game());
 }
 
 async fn run_game() {
-    let bundle = match load_game_bundle() {
+    let cli_args: Vec<String> = std::env::args().collect();
+    let (cli_swf, _cli_data) = parse_cli_paths(&cli_args);
+    let bundle = match load_game_bundle(cli_swf.as_deref()) {
         Ok(b) => b,
         Err(msg) => {
+            eprintln!("Bloxorz startup error: {}", msg);
             loop {
                 clear_background(Color::from_rgba(16, 16, 20, 255));
                 draw_text("BLOXORZ - PC PORT", 40.0, 80.0, 36.0, WHITE);
@@ -244,7 +322,6 @@ async fn run_game() {
     };
     let step_dt = 1.0 / fps;
 
-    let cli_args: Vec<String> = std::env::args().collect();
     let mut settings = PortSettings::load();
     let mut is_fullscreen = settings.apply_cli_overrides(&cli_args);
     if is_fullscreen {

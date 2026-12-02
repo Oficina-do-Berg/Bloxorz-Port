@@ -1431,8 +1431,14 @@ pub fn extract_swf_to_bundle(swf_path: &Path) -> Result<AssetBundle> {
                 }
             }
             Tag::DoAction(actions) => {
-                if main_frame == 15 {
-                    levels = parse_frame15_levels(actions)?;
+                // Scan any frame for the 33-stage Bloxorz level table (original uses Frame 15,
+                // while sponsor/preloader SWF variants may shift it by 1–3 frames).
+                if levels.is_empty() {
+                    if let Ok(found) = parse_frame15_levels(actions) {
+                        if found.len() == 33 {
+                            levels = found;
+                        }
+                    }
                 }
             }
             Tag::ShowFrame => {
@@ -1441,8 +1447,9 @@ pub fn extract_swf_to_bundle(swf_path: &Path) -> Result<AssetBundle> {
             _ => {}
         }
     }
+    let _ = main_frame;
 
-    if levels.len() != 33 || bitmaps.len() < 400 {
+    if levels.len() != 33 || bitmaps.len() < 100 {
         return Err(anyhow!(
             "Este arquivo .swf nao e o jogo Bloxorz original (encontradas {} fases e {} imagens; esperado: 33 fases do Bloxorz).",
             levels.len(),
